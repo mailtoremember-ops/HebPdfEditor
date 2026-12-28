@@ -21,6 +21,7 @@ jobs:
         run: >
           python -m nuitka
           --mode=standalone
+          --lto=no
           --assume-yes-for-downloads
           --windows-console-mode=disable
           --include-data-files=ui.html=ui.html
