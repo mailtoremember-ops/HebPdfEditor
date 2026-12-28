@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><style>
+body{margin:0;background:#e9e9ec;font:15px "Segoe UI",Arial,sans-serif;color:#222}
+header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #ccc;padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;padding:6px 14px;border:1px solid #bbb;border-radius:6px;background:#fafafa;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+#del{background:#c0392b;color:#fff;border-color:#c0392b}
+#msg{padding:6px 12px;color:#555}
+#wrap{position:relative;margin:12px auto;width:min(92%,850px);direction:ltr;user-select:none}
+#img{width:100%;display:block;box-shadow:0 2px 10px #0003;cursor:crosshair}
+#sel{position:absolute;background:#c0392b33;border:1px solid #c0392b;display:none;pointer-events:none}
+dialog{border:1px solid #bbb;border-radius:10px;width:min(90%,560px)}
+#txt{box-sizing:border-box;width:100%;min-height:90px;max-height:35vh;overflow:auto;border:1px solid #888;border-radius:4px;padding:6px;font-size:22px;direction:rtl;white-space:pre-wrap;user-select:text}
+#bar{cursor:move;user-select:none;background:#eef;margin:-16px -16px 10px;padding:8px 16px}
+dialog{padding:16px;box-shadow:0 6px 24px #0005}dialog::backdrop{background:transparent}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+#niq button{font-size:24px;min-width:42px;padding:2px 8px}
+#ghost,#hole{position:absolute;display:none;pointer-events:none}
+#hole{background:#fff}#ghost{background-repeat:no-repeat;outline:1px dashed #1a6fd4;opacity:.85}
+#sel.mv{background:#1a6fd414;border:2px dashed #1a6fd4;pointer-events:auto;cursor:move}
+header{gap:4px;padding:6px 10px}
+header button,header select{height:34px;box-sizing:border-box;padding:0 10px}
+header select{font:inherit;border:1px solid #bbb;border-radius:6px;background:#fff}
+header button.icon{width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent}
+header button.icon:hover:enabled{background:#eceef2}
+header svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header #del{color:#c0392b;background:transparent}
+.sep{width:1px;height:22px;background:#ddd;margin:0 6px}
+#num{direction:ltr;min-width:52px;text-align:center}
+header button.icon.on,header button.icon.on:hover{background:#dbe7fa;border-color:#1a6fd4}
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:hidden}
+#view{flex:1;min-height:0;overflow:auto;direction:ltr}
+#zval{min-width:64px;direction:ltr;border-color:transparent;background:transparent}
+header button.icon#zin,header button.icon#zout{font-size:22px}
+#pages{display:inline-flex;align-items:center;gap:6px;direction:ltr}
+#pg{font:inherit;width:44px;height:28px;box-sizing:border-box;text-align:center;border:1px solid #bbb;border-radius:5px}
+/* the text window: drag its bottom right corner to resize; the text area takes the extra room */
+dialog[open]{display:flex;flex-direction:column;direction:ltr;resize:both;overflow:auto;min-width:min(440px,95vw);min-height:min(360px,95vh);max-width:95vw;max-height:95vh}
+dialog>*{direction:rtl;flex:none}
+dialog>#txt{flex:1 0 90px;max-height:none}
+#bar{display:flex;justify-content:space-between;align-items:center}
+#x{border:0;background:transparent;padding:0 8px;font-size:17px}
+#x:hover{background:#c0392b;color:#fff}
+#tabs{display:flex;gap:2px;padding:4px 10px 0;background:#dddfe4;overflow-x:auto;flex:none}
+#tabs:empty{display:none}
+.tab{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:7px 7px 0 0;background:#cfd2d9;cursor:pointer;white-space:nowrap}
+.tab.on{background:#fff}
+.tab span{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.tab button{border:0;background:transparent;padding:0 5px}
+.tab button:hover{background:#c0392b;color:#fff}
+#main{flex:1;min-height:0;display:flex}
+#panel{width:calc(var(--tw,110px) + 40px);flex:none;display:flex;flex-direction:column;background:#dddfe4;border-left:1px solid #ccc}
+#side{flex:1;min-height:0;overflow-y:auto;padding:8px 0}
+#szbar{display:flex;justify-content:center;gap:6px;padding:4px;border-bottom:1px solid #ccc;direction:ltr}
+#szbar button{width:28px;height:26px;padding:0;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+#szbar #lock.on{background:#dbe7fa;border-color:#1a6fd4}
+#panel.off,#panel:has(#side:empty){display:none}
+#view{min-width:0}
+.th{width:var(--tw,110px);margin:0 auto 10px;text-align:center;cursor:pointer;font-size:12px}
+.th img{display:block;width:100%;background:#fff;box-shadow:0 1px 4px #0004;outline:3px solid transparent}
+.th.on img{outline-color:#1a6fd4}
+.th.before{box-shadow:0 -6px 0 -2px #1a6fd4}.th.after{box-shadow:0 6px 0 -2px #1a6fd4}
+#menu{display:none;position:fixed;z-index:5;flex-direction:column;background:#fff;border:1px solid #bbb;border-radius:8px;padding:4px;box-shadow:0 4px 16px #0004}
+#menu button{border:0;background:transparent;text-align:right;white-space:nowrap}
+#menu button:hover:enabled{background:#eceef2}
+.th.picked{background:#b9cdf2;outline:4px solid #b9cdf2;border-radius:2px}
+#menu label{padding:6px 14px;white-space:nowrap;border-bottom:1px solid #ddd}
+#menu input{font:inherit;width:64px;direction:ltr;text-align:center}
+#menu .icons{display:flex;gap:2px;justify-content:center;padding:2px 0;border-bottom:1px solid #ddd}
+#menu .icons button{width:36px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+#menu .icons b{font-size:12px}
+#menu .icons svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#menu .icons .danger{color:#c0392b}
+#menu label{display:flex;align-items:center;justify-content:center;gap:6px}
+#menu .go{width:32px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#1e8449}
+#menu .go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+#main{position:relative}
+/* the grid lies over the page view, which keeps its size underneath */
+#panel.grid{position:absolute;inset:0;width:auto;z-index:1}
+#panel.grid #side{display:flex;flex-wrap:wrap;align-content:flex-start;gap:14px;padding:14px}
+#panel.grid .th{margin:0}
+#panel.grid .th.before{box-shadow:8px 0 0 -3px #1a6fd4}#panel.grid .th.after{box-shadow:-8px 0 0 -3px #1a6fd4}
+#szbar #grid.on{background:#dbe7fa;border-color:#1a6fd4}
+/* compact toolbar */
+header{gap:2px;padding:4px 8px}
+header button.icon{width:30px}
+header #prev,header #next{width:24px}
+header select{max-width:170px}
+.sep{margin:0 3px}
+#pages{gap:3px}
+#pg{width:36px}
+#num{min-width:0}
+#zval{min-width:0;padding:0 4px}
+#msg:empty{display:none}
+/* the thumbnails scrollbar goes to the window edge, away from the page scrollbar */
+#panel:not(.grid) #side{direction:ltr}
+#panel:not(.grid) .th{direction:rtl}
+/* three toolbar areas: files, actions, pages and view */
+header{justify-content:space-between;column-gap:12px}
+.group{display:flex;align-items:center;gap:2px}
+header button.icon.lab{width:auto;min-width:38px;height:46px;padding:2px 4px;flex-direction:column;gap:1px}
+header small{font-size:11px;line-height:1.2}
+@media (max-width:860px){
+ header small{display:none}
+ header button.icon.lab{width:30px;min-width:0;height:34px;padding:0}
+}
+#view.panning,#view.panning #img{cursor:grabbing!important}
+/* arrow and trash: the same plain square on both sides of the list */
+header select{width:210px;max-width:210px}
+header #del{border-color:transparent;color:inherit}
+header #del:hover:enabled{color:#c0392b}
+/* tool buttons: the active one is lit, without a border line */
+header [hidden]{display:none!important}
+header button.icon.on,header button.icon.on:hover:enabled,#szbar #lock.on,#szbar #grid.on{border-color:transparent;background:#dbe7fa}
+#deltool{display:inline-flex;direction:rtl}
+header button.icon#cutbtn{border-radius:0 6px 6px 0}
+header button.icon#cutpick{width:18px;border-radius:6px 0 0 6px}
+#cutpick svg{width:14px;height:14px}
+/* one hover colour everywhere: a lighter shade of the active one, and no frame left after a click */
+header button.icon:hover:enabled,header #zval:hover,#szbar button:hover:enabled,#menu button:hover:enabled{background:#edf3fd}
+header button.icon.on:hover:enabled{background:#dbe7fa}
+header button:focus:not(:focus-visible){outline:none}
+.chk{display:inline-block;width:20px}
+/* text window */
+dialog[open]{min-height:min(300px,95vh);width:min(94%,540px)}
+#fmt{gap:3px;margin:0 0 8px}
+#fmt .tool{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent}
+#fmt .tool:hover{background:#edf3fd}
+#fmt svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#fmt select,#size{font:inherit;height:30px;box-sizing:border-box;border:1px solid #bbb;border-radius:6px;background:#fff}
+#size{width:64px}
+#niq{gap:3px;justify-content:center}
+#niq button{font:30px/1 David,"Times New Roman",serif;width:31px;min-width:0;height:38px;padding:0;border-color:#ddd;background:#fff}
+#niq button:hover{background:#edf3fd}
+#actions{justify-content:flex-end;margin-bottom:0}
+#actions button{min-width:80px}
+#ok{background:#dbe7fa;border-color:transparent}
+/* one line: the font list keeps its width, whatever the length of the names */
+#fmt{flex-wrap:nowrap}
+#fmt .tool,#fmt .sep,#size{flex:none}
+#fmt select{flex:0 1 150px;width:150px;min-width:0;text-overflow:ellipsis}
+#cur{font-size:12px;white-space:nowrap}
+#fmt #spacing{flex:none;width:92px}
+dialog[open]{width:min(94%,600px)}
+#fsrc{font-size:13px;color:#555;margin:0 0 6px}
+#fsrc.warn{color:#8a4b00;background:#fff3dc;border-radius:5px;padding:4px 8px}
+body.wait,body.wait *{cursor:progress!important}
+#align{display:flex;gap:2px;margin-inline-end:auto}
+#actions #align button{min-width:0;width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:transparent}
+#actions #align button:hover:enabled{background:#edf3fd}
+#actions #align button.on{background:#dbe7fa}
+#align svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+/* the bar of the whole document, left of the page */
+#doc{width:14px;flex:none;position:relative;z-index:1;background:#dddfe4;border-right:1px solid #ccc;cursor:pointer;touch-action:none;user-select:none}
+#doc[hidden]{display:none}
+#docthumb{position:absolute;left:2px;right:2px;border-radius:5px;background:#a4a7b0}
+#docthumb:hover,#doc.drag #docthumb{background:#6f737d}
+#docnum{display:none;position:absolute;left:16px;top:50%;transform:translateY(-50%);padding:3px 8px;border-radius:5px;background:#222;color:#fff;font-size:13px;white-space:nowrap;direction:ltr}
+#doc.drag #docnum{display:block}
+#panel.grid{z-index:2}
+/* resize handles around a selection: corners keep the proportions, sides stretch */
+#sel i{display:none;position:absolute;width:9px;height:9px;margin:-6px;box-sizing:content-box;background:#fff;border:1px solid #1a6fd4}
+#sel.mv i{display:block}
+#sel [data-h*=n]{top:0}#sel [data-h*=s]{top:100%}#sel [data-h*=w]{left:0}#sel [data-h*=e]{left:100%}
+#sel [data-h=n],#sel [data-h=s]{left:50%;cursor:ns-resize}#sel [data-h=e],#sel [data-h=w]{top:50%;cursor:ew-resize}
+#sel [data-h=nw],#sel [data-h=se]{cursor:nwse-resize}#sel [data-h=ne],#sel [data-h=sw]{cursor:nesw-resize}
+#printtool{display:inline-flex;direction:rtl}
+header button.icon#printbtn{border-radius:0 6px 6px 0}
+header button.icon#printpick{width:18px;min-width:0;border-radius:6px 0 0 6px}
+#printpick svg{width:14px;height:14px}
+/* printing: only the prepared pages, one on each sheet, never enlarged */
+#print{display:none}
+@media print{
+ @page{margin:0}
+ html,body{height:auto;background:#fff}
+ body{display:block;overflow:visible}
+ body>:not(#print){display:none!important}
+ #print{display:block;direction:ltr}
+ .sheet{width:100vw;height:99.8vh;display:flex;align-items:center;justify-content:center;overflow:hidden;break-after:page}
+ .sheet:last-child{break-after:auto}
+ .sheet img{max-width:100%;max-height:100%;object-fit:contain}
+}
+#signtool{display:inline-flex;direction:rtl}
+header button.icon#signbtn{border-radius:0 6px 6px 0}
+header button.icon#signpick{width:18px;border-radius:6px 0 0 6px}
+#signpick svg{width:14px;height:14px}
+#menu .sig{display:flex;gap:4px;align-items:center}
+#menu .sig button:first-child{flex:1;display:flex;align-items:center;gap:8px}
+#menu .sig img{width:70px;height:32px;object-fit:contain;background:#fff}
+#sdlg[open]{width:320px;min-width:0;min-height:0;resize:none;direction:rtl}
+#sprev{max-width:100%;max-height:160px;object-fit:contain;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px}
+</style></head><body>
+<header>
+<div class="group">
+ <button id="thumbs" class="icon lab on" title="תמונות העמודים (F4)" aria-label="תמונות העמודים" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM15 5v14M17 8h1M17 12h1"/></svg><small>סרגל</small></button>
+ <i class="sep"></i>
+ <button id="open" class="icon lab" title="פתח PDF" aria-label="פתח PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><small>פתח</small></button>
+ <button id="new" class="icon lab" title="מסמך חדש (Ctrl+N)" aria-label="מסמך חדש (Ctrl+N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6"/></svg><small>חדש</small></button>
+ <button id="save" class="icon lab" title="שמור בשם" aria-label="שמור בשם" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><small>שמור</small></button>
+ <span id="printtool">
+ <button id="printbtn" class="icon lab" title="הדפס (Ctrl+P)" aria-label="הדפס (Ctrl+P)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/></svg><small>הדפס</small></button>
+ <button id="printpick" class="icon lab" title="אפשרויות הדפסה" aria-label="אפשרויות הדפסה" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+ </span>
+ <i class="sep"></i>
+ <button id="undo" class="icon lab" title="בטל (Ctrl+Z)" aria-label="בטל (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 010 10"/></svg><small>בטל</small></button>
+ <button id="redo" class="icon lab" title="בצע שוב (Ctrl+Y)" aria-label="בצע שוב (Ctrl+Y)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 7l5 5-5 5M20 12H10a5 5 0 000 10"/></svg><small>שחזר</small></button>
+</div>
+<div class="group">
+ <button id="arrow" class="icon" title="עיון במסמך, בלי פעולה (Esc)" aria-label="עיון"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v15l4-3.8 2.6 6 3-1.3-2.6-5.9H18.5z"/></svg></button>
+ <select id="mode" hidden><option value="close">מחק שורות וסגור רווח</option><option value="keep">מחק שורות והשאר רווח</option><option value="box">מחק קטע בתוך שורה</option><option value="view" hidden selected>בחר פעולה…</option><option value="move">בחירה</option><option value="add">הוסף טקסט</option><option value="replace">ערוך טקסט</option></select>
+ <button id="del" hidden class="icon" title="מחק (Delete)" aria-label="מחק (Delete)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+ <span id="deltool">
+ <button id="cutbtn" class="icon" title="מחיקה" aria-label="מחיקה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+ <button id="cutpick" class="icon" title="סוג המחיקה" aria-label="סוג המחיקה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+ </span>
+ <button id="addbtn" class="icon" title="הוסף טקסט" aria-label="הוסף טקסט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg></button>
+ <button id="editbtn" class="icon" title="ערוך טקסט" aria-label="ערוך טקסט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+ <button id="movebtn" class="icon" title="בחירה: הזזה והעתקה" aria-label="בחירה: הזזה והעתקה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></button>
+ <button id="imgbtn" class="icon" title="הוסף תמונה" aria-label="הוסף תמונה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h1"/></svg></button>
+ <button id="bgbtn" hidden title="הסר את רקע התמונה המסומנת">הסר רקע ▾</button>
+ <span id="signtool">
+ <button id="signbtn" class="icon" title="חתימה" aria-label="חתימה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M4 16c4-9 7-13 8-11s-4 11-2 11 3-5 5-4 0 4 5 2"/></svg></button>
+ <button id="signpick" class="icon" title="חתימות שמורות" aria-label="חתימות שמורות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
+ </span>
+</div>
+<div class="group">
+ <button id="rotl" class="icon" title="סובב את העמוד שמאלה" aria-label="סובב את העמוד שמאלה" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 112.5 6.5M4 4v7h7"/></svg></button>
+ <button id="rotr" class="icon" title="סובב את העמוד ימינה" aria-label="סובב את העמוד ימינה" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.5 6.5M20 4v7h-7"/></svg></button>
+ <i class="sep"></i>
+ <button id="prev" class="icon" title="העמוד הקודם" aria-label="העמוד הקודם" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+ <span id="pages"><input id="pg" inputmode="numeric" title="מספר עמוד: הקלד ולחץ Enter" aria-label="מספר עמוד" disabled><span id="num"></span></span>
+ <button id="next" class="icon" title="העמוד הבא" aria-label="העמוד הבא" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+ <i class="sep"></i>
+ <button id="zout" class="icon" title="הקטן תצוגה (Ctrl ו־מינוס)" aria-label="הקטן תצוגה">−</button>
+ <button id="zval" title="גודל תצוגה (Ctrl+0 לגודל רגיל)">100%</button>
+ <button id="zin" class="icon" title="הגדל תצוגה (Ctrl ו־פלוס)" aria-label="הגדל תצוגה">+</button>
+</div>
+</header>
+<div id="tabs"></div>
+<div id="msg">פתח קובץ PDF, ואז בחר פעולה מהתפריט.</div>
+<div id="main"><div id="panel"><div id="szbar"><button id="grid" aria-pressed="false" title="תצוגת רשת" aria-label="תצוגת רשת"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button><button id="lock" aria-pressed="false" title="גרירת עמודים נעולה. לחץ לפתיחה" aria-label="גרירת עמודים"></button><button id="tsm" title="הקטן תמונות" aria-label="הקטן תמונות">−</button><button id="tbig" title="הגדל תמונות" aria-label="הגדל תמונות">+</button></div><div id="side"></div></div><div id="view"><div id="wrap"><img id="img" draggable="false" alt=""><div id="hole"></div><div id="sel"><i data-h="nw"></i><i data-h="n"></i><i data-h="ne"></i><i data-h="e"></i><i data-h="se"></i><i data-h="s"></i><i data-h="sw"></i><i data-h="w"></i></div><div id="ghost"></div></div></div><div id="doc" hidden title="מיקום במסמך"><div id="docthumb"><span id="docnum"></span></div></div></div>
+<div id="menu"></div>
+<div id="print"></div>
+<dialog id="dlg">
+ <div id="bar"><span id="dtitle">הוספת טקסט</span><button type="button" id="x" title="ביטול (Esc)" aria-label="ביטול">✕</button></div>
+ <div class="row" id="fmt">
+  <button type="button" id="b" class="tool" title="מודגש (Ctrl+B)" aria-label="מודגש (Ctrl+B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h6a3.5 3.5 0 010 7H7zM7 12h7a3.5 3.5 0 010 7H7z"/></svg></button><button type="button" id="it" class="tool" title="אלכסון (Ctrl+I)" aria-label="אלכסון (Ctrl+I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5h8M6 19h8M14 5l-4 14"/></svg></button><button type="button" id="un" class="tool" title="קו תחתון (Ctrl+U)" aria-label="קו תחתון (Ctrl+U)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v7a5 5 0 0010 0V4M6 20h12"/></svg></button><button type="button" id="bigger" class="tool" title="הגדל (המסומן, או כל הטקסט)" aria-label="הגדל"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18L8 6l5 12M5 14h6M18 6v6M15 9h6"/></svg></button><button type="button" id="smaller" class="tool" title="הקטן (המסומן, או כל הטקסט)" aria-label="הקטן"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18L8 6l5 12M5 14h6M15 9h6"/></svg></button><i class="sep"></i><button type="button" id="copy" class="tool" title="העתק (Ctrl+C). בלי סימון מועתק כל הטקסט" aria-label="העתק (Ctrl+C). בלי סימון מועתק כל הטקסט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg></button><button type="button" id="paste" class="tool" title="הדבק (Ctrl+V)" aria-label="הדבק (Ctrl+V)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM9 5H6v15h12V5h-3"/></svg></button><i class="sep"></i>
+  <select id="font" title="גופן" aria-label="גופן"></select><input id="size" type="number" step="0.5" min="6" max="72" title="גודל" aria-label="גודל"><select id="spacing" title="רווח בין שורות" aria-label="רווח בין שורות"></select>
+ </div>
+ <div id="fsrc" hidden></div>
+ <div id="txt" contenteditable="true"></div>
+ <div class="row" id="niq"></div>
+ <div class="row" id="actions"><span id="align"><button type="button" data-align="right" title="יישור לימין" aria-label="יישור לימין"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button><button type="button" data-align="center" title="מרכוז" aria-label="מרכוז"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button><button type="button" data-align="left" title="יישור לשמאל" aria-label="יישור לשמאל"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button><button type="button" data-align="justify" title="יישור לשני הצדדים" aria-label="יישור לשני הצדדים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg></button></span><button id="ok" title="Ctrl+Enter">הוסף</button><button id="cancel" title="Esc">ביטול</button></div>
+</dialog>
+<dialog id="sdlg"><form method="dialog">
+ <img id="sprev" alt="תצוגה מקדימה">
+ <div class="row"><input id="sname" placeholder="שם החתימה" maxlength="60"></div>
+ <div class="row"><button value="ok">שמור והוסף</button><button value="">ביטול</button></div>
+</form></dialog>
+<script>
+const $=id=>document.getElementById(id);
+let st=null,sel=null,start=null,busy=false,drag=null;
+const api=()=>window.pywebview.api;
+function clearSel(){sel=null;$('sel').classList.remove('mv');$('sel').style.display='none';$('del').disabled=true;$('bgbtn').hidden=true}
+function show(p){
+ if(!p)return; if(p.error){$('msg').textContent=p.error;return}
+ st=Object.assign(st||{},p); if(p.float)for(const src of [p.float.under,p.float.piece])new Image().src=src; renderTabs(p.tabs); renderSide(p); clearSel(); $('img').src=p.img;
+ $('pg').value=p.index+1; $('pg').disabled=false; $('num').textContent=`/ ${p.count}`;
+ $('prev').disabled=p.index===0; $('next').disabled=p.index===p.count-1;
+ paintDoc(); $('undo').disabled=!p.undo; $('redo').disabled=!p.redo; $('save').disabled=false; $('rotl').disabled=$('rotr').disabled=false;
+ $('printbtn').disabled=$('printpick').disabled=false;
+}
+// ---------- page thumbnails ----------
+const seen={},cache={},want=new Set(),picked=new Set();let anchor=null;let sideTab=null,sideKeys='',pumping=false,dragFrom=null;
+const thumbOf=k=>$('side').querySelector(`[data-k="${k}"]`);
+const watch=new IntersectionObserver(list=>{for(const e of list){const k=+e.target.dataset.k;
+  e.isIntersecting&&!cache[sideTab][k]?want.add(k):want.delete(k)}pump()},{root:$('side'),rootMargin:'300px'});
+// the number now, and the old one when it changed
+const pageLabel=(i,k,original)=>original===null?String(i+1):k>=original?`${i+1} (חדש)`:k===i?String(i+1):`${i+1} (היה ${k+1})`;
+function clearSide(){watch.disconnect();want.clear();picked.clear();anchor=null;closeMenu();$('side').replaceChildren();sideTab=null}
+function renderSide(p){
+ if(sideTab!==p.id||sideKeys!==p.keys.join()){const top=sideTab===p.id?$('side').scrollTop:0;
+  clearSide();sideTab=p.id;sideKeys=p.keys.join();const c=cache[p.id]=cache[p.id]||{};
+  $('side').append(...p.keys.map((k,i)=>{const d=document.createElement('div'),m=document.createElement('img');
+   d.className='th';d.dataset.k=k;d.draggable=dragPages;m.alt='';m.draggable=false;m.style.aspectRatio=`auto ${p.w} / ${p.h}`;if(c[k])m.src=c[k];
+   d.onclick=e=>clickThumb(e,i,k);d.ondblclick=()=>{if(inGrid()&&!busy){setGrid(false);goPage(i)}};d.oncontextmenu=e=>{e.preventDefault();openMenu(e,i)};
+   d.ondragstart=e=>{if(busy)return e.preventDefault();closeMenu();dragFrom=i;e.dataTransfer.setData('text/plain',k);e.dataTransfer.effectAllowed='move'};
+   d.ondragover=e=>{if(dragFrom===null)return;e.preventDefault();mark(d,below(e,d)?'after':'before')};
+   d.ondrop=e=>{e.preventDefault();if(dragFrom===null)return;
+    let to=i+(below(e,d)?1:0);if(dragFrom<to)to--;const from=dragFrom;dragFrom=null;mark();if(to!==from)movePage(from,to)};
+   d.ondragend=()=>{dragFrom=null;mark()};
+   d.append(m,pageLabel(i,k,p.original));return d}));
+  $('side').scrollTop=top;for(const d of $('side').children)watch.observe(d)}
+ // pages that changed without being shown (several rotated at once) are loaded again
+ const vers=seen[p.id]=seen[p.id]||{};
+ p.keys.forEach((k,i)=>{if((vers[k]||0)===p.versions[i])return;vers[k]=p.versions[i];delete cache[p.id][k];
+  const d=$('side').children[i];watch.unobserve(d);watch.observe(d)});
+ // the page that is shown gets its thumbnail from the picture already here
+ const key=p.keys[p.index];cache[p.id][key]=p.img;want.delete(key);
+ [...$('side').children].forEach((d,i)=>d.classList.toggle('on',i===p.index));
+ const on=$('side').children[p.index];on.firstChild.src=p.img;on.scrollIntoView({block:'nearest'})}
+async function pump(){   // one thumbnail at a time, so editing never waits long
+ if(pumping)return;pumping=true;
+ try{while(want.size){const k=want.values().next().value,tab=sideTab;want.delete(k);
+   const version=seen[tab][k],src=await api().thumb(tab,k);
+   if(seen[tab]&&seen[tab][k]!==version){want.add(k);continue}   // changed while we waited
+   // the answer is dropped if the tab changed, or a newer picture arrived meanwhile
+   if(src&&tab===sideTab&&!cache[tab][k]){cache[tab][k]=src;const d=thumbOf(k);if(d)d.firstChild.src=src}}}
+ catch(e){$('msg').textContent='טעינת התמונות נכשלה: '+e}
+ finally{pumping=false}}
+// ---------- moving and deleting pages ----------
+// does the pointer ask for the place after this page? In the grid pages run from right to left
+const inGrid=()=>$('panel').classList.contains('grid');
+const below=(e,d)=>{const r=d.getBoundingClientRect();return inGrid()?e.clientX<r.left+r.width/2:e.clientY>r.top+r.height/2};
+function setGrid(on){if(on===inGrid()||busy||drag||start)return;
+ if(on)finish();closeMenu();picked.clear();paintPicked();
+ $('panel').classList.toggle('grid',on);$('grid').classList.toggle('on',on);$('grid').setAttribute('aria-pressed',on);
+ $('msg').textContent=!on?'':'לחיצה כפולה פותחת עמוד, לחיצה ימנית לאפשרויות, Esc חוזר.'+(dragPages?' גרור לשינוי סדר.':' לגרירה פתח את המנעול.');
+ $('side').querySelector('.on')?.scrollIntoView({block:'nearest'})}
+$('grid').onclick=()=>setGrid(!inGrid());
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open)setGrid(false)});
+function mark(d,where){for(const x of $('side').children)x.classList.remove('before','after');if(d)d.classList.add(where)}
+// Ctrl+click adds or removes a page from the selection, Shift+click selects a range
+function paintPicked(){for(const d of $('side').children)d.classList.toggle('picked',picked.has(+d.dataset.k))}
+function clickThumb(e,i,k){
+ if(e.shiftKey){const from=anchor===null?st.index:Math.max(0,st.keys.indexOf(anchor));picked.clear();
+  st.keys.slice(Math.min(from,i),Math.max(from,i)+1).forEach(x=>picked.add(x))}
+ else if(e.ctrlKey){if(!picked.size&&!inGrid())picked.add(st.keys[st.index]);picked.has(k)?picked.delete(k):picked.add(k);anchor=k}
+ else{picked.clear();anchor=k;inGrid()?picked.add(k):goPage(i)}
+ paintPicked();if(picked.size>1||picked.size&&!inGrid())$('msg').textContent=`נבחרו ${picked.size} עמודים. לחיצה ימנית לאפשרויות.`}
+const insertFiles=at=>run(async()=>{const p=await api().insert_files(at);if(!p)return;show(p);if(p.message)$('msg').textContent=p.message});
+const rotatePages=(list,angle)=>run(async()=>show(await api().rotate(list,angle)));
+const shown=()=>inGrid()&&picked.size?st.keys.flatMap((k,n)=>picked.has(k)?[n]:[]):[st.index];
+$('rotr').onclick=()=>{if(st)rotatePages(shown(),90)};$('rotl').onclick=()=>{if(st)rotatePages(shown(),270)};
+const movePage=(from,to)=>run(async()=>show(await api().move_page(from,to)));
+const deletePages=list=>run(async()=>show(await api().delete_pages(list)));
+// "move to page number": for a selection, the number is where its first page will land
+function moveField(list){const row=document.createElement('label'),box=document.createElement('input');
+ row.append(list.length>1?`העבר ${list.length} עמודים לעמוד `:'העבר לעמוד ',box);
+ box.type='number';box.min=1;box.max=st.count-list.length+1;box.placeholder=`1–${box.max}`;
+ const go=()=>{const n=parseInt(box.value,10);if(!n)return box.focus();closeMenu();
+  run(async()=>show(await api().move_pages(list,Math.max(1,Math.min(+box.max,n))-1)))};
+ const ok=document.createElement('button');ok.type='button';ok.className='go';ok.title='אשר (Enter)';ok.setAttribute('aria-label','אשר את ההעברה');
+ ok.innerHTML=svg('M5 13l4 4L19 7');ok.onclick=go;row.append(ok);
+ box.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')return closeMenu();if(e.key==='Enter'){e.preventDefault();go()}};
+ return row}
+const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+function menuIcon(text){
+ if(text==='העבר למעלה')return svg('M12 20V5M6 11l6-6 6 6');
+ if(text==='העבר למטה')return svg('M12 4v15M6 13l6 6 6-6');
+ if(text==='סובב ימינה')return $('rotr').innerHTML;
+ if(text==='סובב שמאלה')return $('rotl').innerHTML;
+ if(text==='סובב 180°')return '<b>180°</b>';
+ if(text.startsWith('מחק'))return $('del').querySelector('svg').outerHTML;
+ return ''}
+function closeMenu(){$('menu').style.display='none'}
+function placeMenu(x,y){const m=$('menu');m.style.display='flex';
+ m.style.left=Math.max(0,Math.min(x,innerWidth-m.offsetWidth-4))+'px';m.style.top=Math.max(0,Math.min(y,innerHeight-m.offsetHeight-4))+'px'}
+// copying to another open file, in two steps inside the menu: which file, then where in it
+const menuButton=(text,f)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=f;return b};
+function chooseTarget(list,x,y){
+ $('menu').replaceChildren(...st.tabs.filter(t=>t.id!==st.id).map(t=>menuButton(t.name,()=>choosePlace(list,t,x,y))),
+  menuButton('+ מסמך חדש',()=>{closeMenu();copyPages(list,null,null)}));placeMenu(x,y)}
+function choosePlace(list,tab,x,y){
+ const title=document.createElement('label'),row=document.createElement('label'),box=document.createElement('input'),last=tab.count+1;
+ title.textContent=`אל: ${tab.name}`;row.append('כעמוד מספר ',box);
+ box.type='number';box.min=1;box.max=last;box.placeholder='בסוף';box.title=`1 עד ${last}. ריק: בסוף הקובץ`;
+ const go=()=>{if(box.validity.badInput)return box.focus();
+  const n=parseInt(box.value,10),number=isNaN(n)?null:Math.max(1,Math.min(last,n));closeMenu();copyPages(list,tab.id,number)};
+ const ok=menuButton('',go);ok.className='go';ok.title='העתק (Enter)';ok.setAttribute('aria-label','העתק');ok.innerHTML=svg('M5 13l4 4L19 7');row.append(ok);
+ box.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')return closeMenu();if(e.key==='Enter'){e.preventDefault();go()}};
+ $('menu').replaceChildren(title,row);placeMenu(x,y);box.focus()}
+const copyPages=(list,tab,number)=>run(async()=>{const r=await api().copy_to(list,tab,number);if(!r)return;
+ if(r.tabs){st.tabs=r.tabs;renderTabs(r.tabs)}$('msg').textContent=r.error||r.message});
+function openMenu(e,i){if(busy)return;const m=$('menu');
+ if(!picked.has(st.keys[i])){picked.clear();paintPicked()}
+ const list=picked.size>1?st.keys.flatMap((k,n)=>picked.has(k)?[n]:[]):[i],n=list.length;
+ const items=n>1?[[`מחק ${n} עמודים`,n<st.count,()=>deletePages(list)]]
+  :[['העבר למעלה',i>0,()=>movePage(i,i-1)],['העבר למטה',i<st.count-1,()=>movePage(i,i+1)],
+    ['הוסף PDF לפני עמוד זה…',true,()=>insertFiles(i)],['הוסף PDF אחרי עמוד זה…',true,()=>insertFiles(i+1)],
+    ['מחק עמוד',st.count>1,()=>deletePages(list)]];
+ items.splice(-1,0,['סובב ימינה',true,()=>rotatePages(list,90)],['סובב שמאלה',true,()=>rotatePages(list,270)],['סובב 180°',true,()=>rotatePages(list,180)]);
+ // familiar actions go in one row of icons (the name shows on hover), the rest stay as text
+ const row=document.createElement('div');row.className='icons';const texts=[];
+ for(const [text,on,f] of items){const b=document.createElement('button'),icon=menuIcon(text);b.type='button';b.disabled=!on;b.onclick=()=>{closeMenu();f()};
+  if(icon){b.innerHTML=icon;b.title=text;b.setAttribute('aria-label',text);if(text.startsWith('מחק'))b.className='danger';row.append(b)}
+  else{b.textContent=text;texts.push(b)}}
+ m.replaceChildren(...(row.childElementCount?[row]:[]),...texts);
+ if(st.count>1)m.prepend(moveField(list));
+ const x=e.clientX,y=e.clientY;
+ m.append(menuButton(n>1?`העתק ${n} עמודים אל…`:'העתק עמוד אל…',()=>chooseTarget(list,x,y)));
+ placeMenu(x,y)}
+window.addEventListener('pointerdown',e=>{if(!$('menu').contains(e.target))closeMenu()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+$('side').addEventListener('scroll',closeMenu);
+const goPage=i=>run(async()=>{if(!st||i===st.index)return;show(await api().page(i));$('view').scrollTop=0});
+function toggleSide(){setGrid(false);const off=$('panel').classList.toggle('off');$('thumbs').classList.toggle('on',!off);$('thumbs').setAttribute('aria-pressed',!off);
+ clearSel();hidePreview()}
+$('thumbs').onclick=()=>{if(!busy&&!drag&&!start)toggleSide()};
+window.addEventListener('keydown',e=>{if(e.key==='F4'&&!e.ctrlKey&&!e.altKey&&!$('dlg').open){e.preventDefault();$('thumbs').click()}});
+let dragPages=false;  // the lock guards dragging only, so browsing never reorders pages by accident
+const lockIcon=open=>`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 11h14v9H5zM8 11V7a4 4 0 018 0${open?'':'v4'}"/></svg>`;
+function paintLock(){const b=$('lock'),text=dragPages?'גרירת עמודים פתוחה. לחץ לנעילה':'גרירת עמודים נעולה. לחץ לפתיחה';
+ b.innerHTML=lockIcon(dragPages);b.title=text;b.classList.toggle('on',dragPages);b.setAttribute('aria-pressed',dragPages);
+ for(const d of $('side').children)d.draggable=dragPages}
+$('lock').onclick=()=>{dragPages=!dragPages;dragFrom=null;mark();closeMenu();paintLock();
+ $('msg').textContent=dragPages?'גרירת עמודים פתוחה: גרור תמונה לשינוי הסדר.':'גרירת העמודים נעולה.'};
+paintLock();
+let thumbWidth=110;
+function sizeThumbs(step){if(busy||drag||start)return;
+ thumbWidth=Math.max(70,Math.min(230,thumbWidth+step));$('panel').style.setProperty('--tw',thumbWidth+'px');
+ $('tsm').disabled=thumbWidth===70;$('tbig').disabled=thumbWidth===230;
+ clearSel();hidePreview();$('side').querySelector('.on')?.scrollIntoView({block:'nearest'})}
+$('tsm').onclick=()=>sizeThumbs(-40);$('tbig').onclick=()=>sizeThumbs(40);
+const views={};  // tab id -> its zoom and scroll position
+function renderTabs(list){
+ $('tabs').replaceChildren(...list.map(t=>{const d=document.createElement('div'),n=document.createElement('span'),x=document.createElement('button');
+  d.className='tab'+(st&&t.id===st.id?' on':'');d.title=t.name;n.textContent=(t.dirty?'● ':'')+t.name;
+  x.textContent='✕';x.title='סגור (Ctrl+W)';
+  d.onclick=()=>switchTab(t.id);x.onclick=e=>{e.stopPropagation();closeTab(t.id)};
+  d.append(n,x);return d}))}
+function keepView(){if(st)views[st.id]={zoom,top:$('view').scrollTop,left:$('view').scrollLeft}}
+async function showTab(p){
+ finish();clearTimeout(sharpen);
+ const v=views[p.id]||{zoom:1,top:0,left:0};
+ zoom=v.zoom;$('wrap').style.width=zoom===1?'':Math.min($('view').clientWidth*.92,850)*zoom+'px';
+ $('zval').textContent=Math.round(zoom*100)+'%';
+ st=null;show(p);$('msg').textContent=p.warning||'';
+ await $('img').decode().catch(()=>{});$('view').scrollTop=v.top;$('view').scrollLeft=v.left}
+const switchTab=id=>run(async()=>{if(!st||id===st.id)return;keepView();
+ await showTab(await api().switch(id,views[id]?views[id].zoom:1))});
+const closeTab=id=>run(async()=>{keepView();
+ const cur=st.id,next=id===cur?null:cur,p=await api().close(id,next&&views[next]?views[next].zoom:zoom);
+ if(!p)return;delete views[id];delete cache[id];delete seen[id];
+ if(!p.empty)return showTab(p);
+ finish();clearTimeout(sharpen);setGrid(false);st=null;renderTabs([]);clearSide();$('img').removeAttribute('src');
+ for(const b of ['save','undo','redo','prev','next','pg','rotl','rotr','printbtn','printpick'])$(b).disabled=true;
+ paintDoc();$('pg').value='';$('num').textContent='';$('msg').textContent='פתח קובץ PDF, ואז בחר פעולה מהתפריט.'});
+async function run(f){if(busy)return;busy=true;try{await f()}catch(e){$('msg').textContent='שגיאה: '+e}finally{busy=false}}
+function pt(e){const r=$('img').getBoundingClientRect(),k=st.w/r.width;
+ return {x:Math.max(0,Math.min(st.w,(e.clientX-r.left)*k)),y:Math.max(0,Math.min(st.h,(e.clientY-r.top)*k))}}
+function draw(x0,y0,x1,y1){const k=$('img').clientWidth/st.w,s=$('sel').style;
+ s.display='block';s.left=Math.min(x0,x1)*k+'px';s.top=Math.min(y0,y1)*k+'px';
+ s.width=Math.abs(x1-x0)*k+'px';s.height=Math.abs(y1-y0)*k+'px'}
+const boxMode=()=>['move','box','add','replace'].includes($('mode').value);
+const marks={'\u05B0':'שווא','\u05B1':'חטף סגול','\u05B2':'חטף פתח','\u05B3':'חטף קמץ','\u05B4':'חיריק','\u05B5':'צירי','\u05B6':'סגול','\u05B7':'פתח','\u05B8':'קמץ','\u05B9':'חולם','\u05BB':'קובוץ','\u05BC':'דגש','\u05C1':'שין ימנית','\u05C2':'שין שמאלית'};
+for(const [m,n] of Object.entries(marks)){const b=document.createElement('button');b.type='button';b.textContent='\u25CC'+m;b.title=n;
+ b.onmousedown=e=>e.preventDefault();b.onclick=()=>{$('txt').focus();document.execCommand('insertText',false,m)};$('niq').appendChild(b)}
+let fontList=[];
+function fill(list,keep){const f=$('font');fontList=list;f.innerHTML='';list.forEach(n=>f.add(new Option(n,n)));
+ if(!allFonts)f.add(new Option('עוד גופנים…','*'));f.value=list.includes(keep)?keep:list[0];previewFont()}
+let allFonts=false,lastFont='';
+// show the text in the chosen font: the same files that are written into the PDF
+const faces={};let faceCount=0;
+async function loadFace(name){const data=await api().font_data(name);if(!data)return'';const family='preview'+(++faceCount);
+ for(const [i,d] of data.entries()){const face=new FontFace(family,Uint8Array.from(atob(d),c=>c.charCodeAt(0)),{weight:i?'bold':'normal'});
+  document.fonts.add(await face.load())}
+ return family}
+async function previewFont(){const name=$('font').value;if(name==='*')return;
+ try{const family=await(faces[name]=faces[name]||loadFace(name));
+  if($('font').value===name)$('txt').style.fontFamily=family?`${family},sans-serif`:''}
+ catch(e){delete faces[name];$('txt').style.fontFamily=''}}
+async function moreFonts(){const f=$('font');if(f.value!=='*'){lastFont=f.value;return}
+ f.disabled=$('ok').disabled=true;f.options[f.selectedIndex].text='טוען…';
+ try{const list=await api().fonts(true);allFonts=true;fill(list,lastFont)}
+ catch(e){fill(fontList,lastFont);$('msg').textContent='טעינת הגופנים נכשלה: '+e}
+ f.disabled=$('ok').disabled=false;f.focus()}
+// editing: pick the font of the marked text, or say why it can't be picked
+async function chooseFont(s){
+ const found=edit_()?await api().font_in(st.index,s.x0,s.y0,s.x1,s.y1):null;
+ let keep=$('font').value;if(keep==='*')keep=lastFont;
+ let list=await api().fonts(allFonts);
+ if(found&&found.name){keep=found.name;
+  if(!list.includes(keep)){list=await api().fonts(true);allFonts=true}}
+ fill(list,keep);
+ const note=$('fsrc');note.hidden=!found;if(!found)return;
+ note.className=found.status==='ok'?'':'warn';
+ note.textContent={ok:`הגופן במקור: ${found.name}`,
+  missing:`במקור: ${found.original} (לא מותקן). בחר גופן אחר, או התקן אותו והפעל את התוכנה מחדש.`,
+  unknown:'הקובץ לא שומר את שם הגופן. בחר גופן ידנית.',
+  none:'אין כאן טקסט לזיהוי (ייתכן שזה דף סרוק). בחר גופן ידנית.'}[found.status]}
+// shown only when opening takes long: the first search through all the fonts of the computer
+async function slowNotice(f){
+ const m=$('msg'),before=m.textContent,text='טוען גופנים, זה עשוי לקחת כמה שניות…';
+ const timer=setTimeout(()=>{m.textContent=text;document.body.classList.add('wait')},300);
+ try{await f()}finally{clearTimeout(timer);document.body.classList.remove('wait');if(m.textContent===text)m.textContent=before}}
+async function ask(s){
+ await slowNotice(()=>fillDialog(s));
+ $('dlg').showModal();place(s);$('txt').focus();
+}
+async function fillDialog(s){
+ await chooseFont(s);
+ base=await api().guess_size(st.index,(s.y0+s.y1)/2);marked=null;$('size').value=base;$('txt').innerHTML='';paintSizes();
+ setSpacing(edit_()?await api().line_spacing(st.index,s.x0,s.y0,s.x1,s.y1):null);
+ source=edit_()?{box:[s.x0,s.y0,s.x1,s.y1],breaks:0,ends:null}:null;
+ if($('mode').value==='replace')prefill(await api().text_in(st.index,s.x0,s.y0,s.x1,s.y1));
+ // a click (no dragged box) gives no width to centre or justify in
+ const click=!edit_()&&Math.abs(s.x1-s.x0)<15;
+ for(const b of $('align').children)b.disabled=click&&b.dataset.align!=='right';
+ align='right';paintAlign();
+ sel=s;$('del').disabled=true;const edit=$('mode').value==='replace';$('dtitle').textContent=edit?'עריכת טקסט':'הוספת טקסט';$('ok').textContent=edit?'עדכן':'הוסף';
+}
+// line spacing; when editing, the spacing found in the document is offered first
+const edit_=()=>$('mode').value==='replace';
+function setSpacing(found){const l=$('spacing');l.replaceChildren(...[1,1.15,1.2,1.5,2].map(v=>new Option('↕ '+v,v)));
+ if(found)l.add(new Option('↕ מקורי',found),0);l.value=found||1.2;l.onchange()}
+$('spacing').onchange=()=>{$('txt').style.lineHeight=$('spacing').value};
+$('font').onfocus=()=>{if($('font').value!=='*')lastFont=$('font').value};$('font').onchange=()=>{previewFont();moreFonts()};
+$('cancel').onclick=()=>{$('dlg').close();clearSel()};
+$('dlg').oncancel=clearSel;
+$('x').onpointerdown=e=>e.stopPropagation();   // so the title bar doesn't start a window drag
+$('x').onclick=()=>$('cancel').click();
+$('ok').onclick=()=>run(async()=>{const s=sel,m=$('mode').value,text=runs();$('dlg').close();clearSel();
+ if(s&&text.length)show(await api().add_text(st.index,[s.x0,s.y0,s.x1,s.y1],text,baseSize(),$('font').value,false,m==='replace',+$('spacing').value,align))});
+// one size field: it shows and changes the marked words, or all the text when nothing is marked
+let base=12,marked=null;
+const baseSize=()=>base,px=s=>s*1.8+'px',clampSize=v=>Math.max(6,Math.min(72,v));
+function paintSizes(){$('txt').style.fontSize=px(base);for(const x of $('txt').querySelectorAll('[data-size]'))x.style.fontSize=px(+x.dataset.size)}
+// ---------- alignment of all the text in the window ----------
+// Opening the window never changes anything: it starts right aligned, with the lines as they are in the document.
+let align='right',source=null;   // source: the marked area of the text being edited
+function paintAlign(){$('txt').style.textAlign=align;
+ for(const b of $('align').children){const on=b.dataset.align===align;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}}
+// Justified text must flow over the breaks that only came from the page's width: they become spaces,
+// and turn back into breaks with any other alignment. Breaks at the end of a paragraph stay.
+function flow(){const join=align==='justify',ends=source&&source.ends;
+ if(join){const all=$('txt').querySelectorAll('br[data-orig]');if(!ends||ends.length!==source.breaks)return;
+  for(const br of all){if(ends[+br.dataset.orig])continue;
+   const m=document.createElement('span'),near=(n,re)=>n&&re.test(n.textContent);
+   m.dataset.orig=br.dataset.orig;m.dataset.soft=near(br.previousSibling,/\s$/)||near(br.nextSibling,/^\s/)?'':' ';
+   m.textContent=m.dataset.soft;br.replaceWith(m)}}
+ else for(const m of $('txt').querySelectorAll('span[data-soft]')){
+  if(m.textContent!==m.dataset.soft)continue;   // something was typed there: leave it
+  const br=document.createElement('br');br.dataset.orig=m.dataset.orig;m.replaceWith(br)}}
+async function setAlign(a){align=a;paintAlign();const from=source;
+ if(a==='justify'&&from&&!from.ends){$('ok').disabled=true;   // where do the paragraphs end? asked only now
+  try{from.ends=(await api().layout(st.index,...from.box)).ends}catch(e){$('msg').textContent='שגיאה: '+e}
+  $('ok').disabled=false;if(from!==source)return}
+ flow()}
+for(const b of $('align').children){b.onmousedown=e=>e.preventDefault();b.onclick=()=>setAlign(b.dataset.align)}
+// put the original text in the box, keeping its bold parts and sizes
+function prefill(list){if(!list.length)return;
+ const main=list.reduce((a,b)=>b[0].length>a[0].length?b:a)[2];base=main;$('size').value=main;paintSizes();
+ for(const [text,bold,size,italic] of list)text.split('\n').forEach((part,i)=>{
+  if(i){const br=document.createElement('br');br.dataset.orig=source.breaks++;$('txt').append(br)}if(!part)return;
+  let n=document.createTextNode(part);
+  if(italic){const i=document.createElement('i');i.append(n);n=i}
+  if(bold){const b=document.createElement('b');b.append(n);n=b}
+  if(size!==main){const e=document.createElement('span');e.dataset.size=size;e.style.fontSize=px(size);e.append(n);n=e}
+  $('txt').append(n)})}
+const sizeOf=n=>{const el=(n.nodeType===1?n:n.parentElement).closest('[data-size]');return el?+el.dataset.size:baseSize()};
+// each piece: [text, bold, size, italic, underline]
+function runs(){const out=[];
+ const add=(t,b,s,i,u)=>{const l=out[out.length-1];l&&l[1]===b&&l[2]===s&&l[3]===i&&l[4]===u?l[0]+=t:out.push([t,b,s,i,u])};
+ const br=()=>add('\n',false,baseSize(),false,false);
+ (function walk(n){for(const c of n.childNodes){
+  if(c.nodeType===3){if(c.data){const el=c.parentElement,css=getComputedStyle(el);
+    add(c.data,+css.fontWeight>=600,sizeOf(c),css.fontStyle==='italic',!!el.closest('u,[style*="underline"]'))}}
+  else if(c.nodeName==='BR')br();
+  else{if(c.nodeName==='DIV'&&out.length)br();walk(c)}}})($('txt'));
+ while(out.length&&!out[out.length-1][0].replace(/\n+$/,''))out.pop();
+ return out.some(r=>r[0].trim())?out:[]}
+// the size of the first marked letter
+function markedSize(r){const w=document.createTreeWalker($('txt'),4);let n;
+ while((n=w.nextNode())&&!(r.intersectsNode(n)&&!(n===r.startContainer&&r.startOffset===n.length)));
+ return n?sizeOf(n):base}
+function applySize(v){const size=clampSize(v);
+ if(!marked){base=size;paintSizes();$('size').value=size;return}
+ $('txt').focus();const sel_=getSelection();sel_.removeAllRanges();sel_.addRange(marked);
+ document.execCommand('fontSize',false,'7');
+ const made=[];for(const f of $('txt').querySelectorAll('font[size="7"]')){const s=document.createElement('span');s.dataset.size=size;s.style.fontSize=px(size);
+  s.append(...f.childNodes);for(const x of s.querySelectorAll('[data-size],[style]')){delete x.dataset.size;x.style.fontSize=''}f.replaceWith(s);made.push(s)}
+ if(made.length){const q=document.createRange();q.setStartBefore(made[0]);q.setEndAfter(made[made.length-1]);sel_.removeAllRanges();sel_.addRange(q);marked=q.cloneRange()}
+ $('size').value=size}
+const resize=d=>applySize((marked?markedSize(marked):base)+d);
+// remember what is marked, so it survives a click in the size field
+document.addEventListener('selectionchange',()=>{const s=getSelection();
+ if(!$('dlg').open||!s.rangeCount||!$('txt').contains(s.anchorNode))return;
+ marked=s.isCollapsed?null:s.getRangeAt(0).cloneRange();
+ $('size').value=marked?markedSize(marked):base});
+for(const [id,f] of [['b',()=>document.execCommand('bold')],['it',()=>document.execCommand('italic')],['un',()=>document.execCommand('underline')],['bigger',()=>resize(1)],['smaller',()=>resize(-1)]]){$(id).onmousedown=e=>e.preventDefault();$(id).onclick=f}
+$('size').onchange=()=>{const v=+$('size').value;if(v)applySize(v)};
+$('txt').onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
+// clipboard: through Windows itself, so it works inside the app window
+async function copyText(cut){const s=getSelection(),mine=!s.isCollapsed&&$('txt').contains(s.anchorNode);
+ if(cut&&!mine)return;
+ await api().clip_put(mine?s.toString():$('txt').innerText);if(cut)document.execCommand('delete')}
+async function pasteText(){const t=await api().clip_get();$('txt').focus();if(t)document.execCommand('insertText',false,t)}
+for(const [id,f] of [['copy',()=>copyText()],['paste',pasteText]]){$(id).onmousedown=e=>e.preventDefault();$(id).onclick=f}
+$('txt').onkeydown=e=>{const key=e.ctrlKey&&{KeyC:()=>copyText(),KeyX:()=>copyText(true),KeyV:pasteText}[e.code];
+ if(key){e.preventDefault();return key()}
+ if(e.key==='Enter'){e.preventDefault();e.ctrlKey&&!$('ok').disabled?$('ok').click():e.ctrlKey||document.execCommand('insertLineBreak')}};
+// the dialog opens clear of the selected text, and can be dragged by its title bar
+function moveDlg(x,y){const d=$('dlg'),s=d.style;s.margin=0;s.right=s.bottom='auto';s.left=Math.max(0,Math.min(innerWidth-d.offsetWidth,x))+'px';s.top=Math.max(0,Math.min(innerHeight-d.offsetHeight,y))+'px'}
+function place(s){const r=$('img').getBoundingClientRect(),k=r.width/st.w,h=$('dlg').offsetHeight,below=r.top+Math.max(s.y0,s.y1)*k+30;
+ moveDlg((innerWidth-$('dlg').offsetWidth)/2,below+h<=innerHeight?below:r.top+Math.min(s.y0,s.y1)*k-h-30)}
+$('bar').onpointerdown=e=>{const r=$('dlg').getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;$('bar').setPointerCapture(e.pointerId);
+ $('bar').onpointermove=m=>moveDlg(m.clientX-dx,m.clientY-dy);$('bar').onpointerup=()=>$('bar').onpointermove=null};
+$('img').onmousedown=e=>{if(st&&!busy&&$('mode').value!=='view'){clearSel();start=pt(e)}};
+$('sel').onmousedown=e=>{if(!sel||busy)return;e.preventDefault();drag=Object.assign(pt(e),{h:e.target.dataset.h})};
+// the box a handle is being dragged to; the opposite side or corner stays put
+function sized(h,p){let {x0,y0,x1,y1}=sel;const w=x1-x0,t=y1-y0,min=4;
+ if(h.length===2){const ax=h[1]==='w'?x1:x0,ay=h[0]==='n'?y1:y0,sx=h[1]==='w'?-1:1,sy=h[0]==='n'?-1:1;
+  const room=Math.min((sx<0?ax:st.w-ax)/w,(sy<0?ay:st.h-ay)/t);
+  const f=Math.min(room,Math.max(min/Math.min(w,t),(p.x-ax)*sx/w,(p.y-ay)*sy/t));
+  return [Math.min(ax,ax+sx*w*f),Math.min(ay,ay+sy*t*f),Math.max(ax,ax+sx*w*f),Math.max(ay,ay+sy*t*f)]}
+ if(h==='w')x0=Math.min(p.x,x1-min);if(h==='e')x1=Math.max(p.x,x0+min);
+ if(h==='n')y0=Math.min(p.y,y1-min);if(h==='s')y1=Math.max(p.y,y0+min);
+ return [x0,y0,x1,y1]}
+function stretch(box){preview(box);draw(...box)}
+// The drag preview: the piece at its new box, and what stays behind at the old one.
+// A piece that floats over the page has its own two pictures; anything else leaves a white hole.
+function preview([x0,y0,x1,y1]){const k=$('img').clientWidth/st.w,g=$('ghost').style,h=$('hole').style;
+ const put=(s,x,y,w,t)=>{s.display='block';s.left=x*k+'px';s.top=y*k+'px';s.width=w*k+'px';s.height=t*k+'px'};
+ put(h,sel.x0,sel.y0,sel.x1-sel.x0,sel.y1-sel.y0);put(g,x0,y0,x1-x0,y1-y0);
+ const f=st.float,own=f&&[sel.x0,sel.y0,sel.x1,sel.y1].every((v,i)=>Math.abs(v-f.box[i])<.01);
+ const page=$('img').clientWidth+'px '+$('img').clientHeight+'px',at=`${-sel.x0*k}px ${-sel.y0*k}px`;
+ h.backgroundImage=own?`url(${f.under})`:'';h.backgroundSize=page;h.backgroundPosition=at;
+ if(own){g.backgroundImage=`url(${f.piece})`;g.backgroundSize='100% 100%';g.backgroundPosition='0 0';return}
+ const fx=(x1-x0)/(sel.x1-sel.x0),fy=(y1-y0)/(sel.y1-sel.y0);
+ g.backgroundImage=`url(${st.img})`;g.backgroundSize=$('img').clientWidth*fx+'px '+$('img').clientHeight*fy+'px';
+ g.backgroundPosition=`${-sel.x0*k*fx}px ${-sel.y0*k*fy}px`}
+function ghost(dx,dy){preview([sel.x0+dx,sel.y0+dy,sel.x1+dx,sel.y1+dy]);$('sel').style.display='none'}
+function select(r){sel={x0:r[0],y0:r[1],x1:r[2],y1:r[3]};draw(...r);$('sel').classList.add('mv');
+ const f=st.float;$('bgbtn').hidden=!(f&&f.picture&&r.every((v,i)=>Math.abs(v-f.box[i])<.01))}
+const finish=()=>{drag=start=null;$('ghost').style.display=$('hole').style.display='none';clearSel();$('mode').value='view';markArrow();$('msg').textContent='מצב עיון. לעריכה בחר פעולה מהתפריט.'};
+// ---------- tool buttons (the hidden list still holds the chosen action) ----------
+const delModes=['close','keep','box'],toolModes={addbtn:'add',editbtn:'replace',movebtn:'move'};
+let delMode='close';
+const modeName=m=>[...$('mode').options].find(o=>o.value===m).text;
+function paintTools(){const m=$('mode').value;if(delModes.includes(m))delMode=m;
+ const lit=(id,on)=>{$(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',on)};
+ lit('cutbtn',delModes.includes(m));$('cutpick').classList.toggle('on',delModes.includes(m));
+ $('cutbtn').title=modeName(delMode);$('cutbtn').setAttribute('aria-label',modeName(delMode));
+ for(const [id,v] of Object.entries(toolModes))lit(id,m===v)}
+function setMode(m){if(busy||drag||start)return;$('mode').value=m;$('mode').dispatchEvent(new Event('change'));
+ if(delModes.includes(m))$('msg').textContent=modeName(m)+': סמן, ואז לחץ Delete או שוב על הפח.'}
+// the trash deletes what is marked; with nothing marked it picks the tool
+$('cutbtn').onclick=()=>sel&&!$('del').disabled?del():setMode(delMode);
+$('cutpick').onclick=()=>{const r=$('cutpick').getBoundingClientRect(),m=$('menu');
+ m.replaceChildren(...delModes.map(v=>{const b=document.createElement('button');b.type='button';
+  const c=document.createElement('span');c.className='chk';c.textContent=v===delMode?'✓':'';b.append(c,modeName(v));b.onclick=()=>{closeMenu();delMode=v;setMode(v)};return b}));
+ m.style.display='flex';m.style.left=Math.max(0,Math.min(r.left,innerWidth-m.offsetWidth-4))+'px';m.style.top=r.bottom+4+'px'};
+for(const [id,v] of Object.entries(toolModes))$(id).onclick=()=>setMode(v);
+for(const b of document.querySelectorAll('header button'))b.addEventListener('mousedown',e=>e.preventDefault());
+function markArrow(){const on=$('mode').value==='view';$('arrow').classList.toggle('on',on);$('arrow').setAttribute('aria-pressed',on);paintTools();$('img').style.cursor=on?'default':''}
+$('arrow').onclick=()=>{if(!busy)finish()};
+$('mode').addEventListener('change',markArrow);markArrow();
+const hidePreview=()=>{$('ghost').style.display=$('hole').style.display='none'};
+// the drag preview stays up until the new page image is ready, so the old position never flashes back
+const changeSel=call=>run(async()=>{try{const p=await call();
+ // load the image first, then update the toolbar in one step so its buttons don't disappear for a frame
+ const next=new Image();next.src=p.img;await next.decode().catch(()=>{});
+ show(p);select(p.box);await $('img').decode().catch(()=>{})}finally{hidePreview()}});
+const moveSel=(s,dx,dy,snap)=>changeSel(()=>api().move(st.index,[s.x0,s.y0,s.x1,s.y1],dx,dy,snap));
+const resizeSel=(s,box)=>changeSel(()=>api().resize(st.index,[s.x0,s.y0,s.x1,s.y1],box));
+window.onmousemove=e=>{if(drag){const p=pt(e);if(drag.h)return stretch(sized(drag.h,p));return ghost(p.x-drag.x,p.y-drag.y)}if(!start)return;const p=pt(e);
+ boxMode()?draw(start.x,start.y,p.x,p.y):draw(0,start.y,st.w,p.y)};
+window.onmouseup=e=>{if(drag){const d=drag,p=pt(e),s=sel;drag=null;
+  if(d.h){const box=sized(d.h,p);if(!busy&&Math.abs(p.x-d.x)+Math.abs(p.y-d.y)>1){stretch(box);resizeSel(s,box)}else{hidePreview();draw(s.x0,s.y0,s.x1,s.y1)}return}
+  const dx=p.x-d.x,dy=p.y-d.y;if(!busy&&Math.abs(dx)+Math.abs(dy)>1){ghost(dx,dy);draw(s.x0+dx,s.y0+dy,s.x1+dx,s.y1+dy);moveSel(s,dx,dy,true)}else{hidePreview();draw(s.x0,s.y0,s.x1,s.y1)}return}if(!start)return;const a=start,b=pt(e);start=null;
+ run(async()=>{
+  const mode=$('mode').value;
+  if(mode==='move'){const r=await api().pick(st.index,a.x,a.y,b.x,b.y);return r?select(r):clearSel()}
+  if(mode==='add')return ask({x0:a.x,y0:a.y,x1:b.x,y1:b.y});
+  if(boxMode()){
+   if(Math.abs(b.x-a.x)<2||Math.abs(b.y-a.y)<2)return clearSel();
+   sel={x0:a.x,y0:a.y,x1:b.x,y1:b.y};draw(a.x,a.y,b.x,b.y);
+   if(mode==='replace')return ask(sel);
+  }else{
+   const r=await api().snap(st.index,Math.min(a.y,b.y),Math.max(a.y,b.y)+.5);
+   if(!r)return clearSel();
+   sel={y0:r[0],y1:r[1]};draw(0,r[0],st.w,r[1]);
+  }
+  $('del').disabled=false;
+ })};
+const del=()=>run(async()=>{if(!sel)return;const s=sel,m=$('mode').value;clearSel();
+ if(m==='move')return show(await api().remove(st.index,[s.x0,s.y0,s.x1,s.y1]));
+ show(m==='box'?await api().erase(st.index,s.x0,s.y0,s.x1,s.y1):await api().cut(st.index,s.y0,s.y1,m==='close'))});
+const undo=()=>run(async()=>show(await api().undo()));
+const redo=()=>run(async()=>show(await api().redo()));
+$('redo').onclick=redo; $('del').onclick=del; $('undo').onclick=undo;
+$('mode').onchange=()=>{clearSel();$('mode').blur();if(['add','replace'].includes($('mode').value))$('msg').textContent='לחץ או גרור במקום הרצוי. אחרי ההוספה אפשר להזיז את הטקסט בחיצים (Shift לקפיצה גדולה, Ctrl לדיוק).';if($('mode').value==='move')$('msg').textContent='לחץ על מילה או סמן מלבן. גרור להזזה, גרור ריבוע בקצה לשינוי גודל, Ctrl+C להעתקה, Ctrl+V להדבקה. חיצים לכוונון (Shift לקפיצה גדולה, Ctrl לדיוק).'};
+const openWith=get=>run(async()=>{keepView();const p=await get();if(!p)return;if(p.error)return show(p);await showTab(p)});
+$('open').onclick=()=>openWith(()=>api().open());
+$('new').onclick=()=>openWith(()=>api().new_doc());
+// ---------- files dragged into the window ----------
+// Python receives the drop (only it can learn the full path) and then calls openDropped
+const hasFiles=e=>e.dataTransfer.types.includes('Files');
+// without this the window would show the dropped file in place of the program
+for(const type of ['dragenter','dragover','drop'])window.addEventListener(type,e=>{if(!hasFiles(e))return;
+ e.preventDefault();e.dataTransfer.dropEffect=$('dlg').open?'none':'copy'});
+function openDropped(){
+ if(busy||drag||start||$('dlg').open)return setTimeout(openDropped,200);   // after the present action
+ closeMenu();openWith(()=>api().open_dropped())}
+$('prev').onclick=()=>run(async()=>show(await api().page(st.index-1)));
+$('next').onclick=()=>run(async()=>show(await api().page(st.index+1)));
+$('save').onclick=()=>run(async()=>{const r=await api().save();if(!r)return;$('msg').textContent=r.error||('נשמר: '+r.ok);if(r.tabs){st.tabs=r.tabs;renderTabs(r.tabs)}});
+// ---------- printing ----------
+// several marked pages: only they; otherwise the whole document (a range can be chosen in the print window)
+const printList=()=>picked.size>1||inGrid()&&picked.size?st.keys.flatMap((k,n)=>picked.has(k)?[n]:[]):null;
+const paper=document.head.appendChild(document.createElement('style'));
+const printPages=dpi=>run(async()=>{if(!st)return;const m=$('msg');
+ m.textContent='מכין להדפסה…';document.body.classList.add('wait');
+ try{const r=await api().print_pages(printList(),dpi);
+  if(r.error){m.textContent='ההדפסה נכשלה: '+r.error;return}
+  paper.textContent=`@page{size:${r.wide?'landscape':'portrait'}}`;
+  const loading=[];
+  $('print').replaceChildren(...r.pages.map(p=>{const d=document.createElement('div'),i=new Image();d.className='sheet';
+   loading.push(new Promise((ok,fail)=>{i.onload=ok;i.onerror=()=>fail('טעינת עמוד נכשלה')}));
+   i.style.width=p.w+'pt';i.style.height=p.h+'pt';i.src=p.src;d.append(i);return d}));
+  await Promise.all(loading);m.textContent='';window.print()}
+ finally{document.body.classList.remove('wait')}});
+window.addEventListener('afterprint',()=>$('print').replaceChildren());
+$('printbtn').onclick=()=>printPages(0);
+$('printpick').onclick=()=>{const r=$('printpick').getBoundingClientRect();
+ $('menu').replaceChildren(...[['הדפסה רגילה (וקטורים)',0],['הדפס כתמונה: טיוטה (150)',150],['הדפס כתמונה: רגיל (300)',300],['הדפס כתמונה: חד במיוחד (600)',600]]
+  .map(([text,dpi])=>menuButton(text,()=>{closeMenu();printPages(dpi)})));
+ placeMenu(r.left,r.bottom+4)};
+// always taken over, so the browser never prints the program's own window
+window.addEventListener('keydown',e=>{if(e.ctrlKey&&e.code==='KeyP'){e.preventDefault();if(!$('dlg').open)$('printbtn').click()}});
+// ---------- copy and paste of a selection ----------
+const copySel=()=>run(async()=>{if(!sel||$('mode').value!=='move')return;
+ await api().copy_box(st.index,[sel.x0,sel.y0,sel.x1,sel.y1]);$('msg').textContent='הועתק. Ctrl+V להדבקה.'});
+// where new pictures go: the middle of what is seen of the page
+function middle(){const r=$('view').getBoundingClientRect();return pt({clientX:r.left+r.width/2,clientY:r.top+r.height/2})}
+function placed(p,text){
+ if(p.error)return show(p);
+ if($('mode').value!=='move'){$('mode').value='move';$('mode').dispatchEvent(new Event('change'))}
+ show(p);select(p.box);$('msg').textContent=text}
+const addPicture=(call,text)=>run(async()=>{if(!st)return;const c=middle(),p=await call(c.x,c.y);if(p)placed(p,text)});
+const pasteSel=()=>run(async()=>{const c=middle(),p=await api().paste(st.index,c.x,c.y);
+ if(!p){$('msg').textContent='אין מה להדביק. העתק תמונה, או סמן קטע בכלי הבחירה ולחץ Ctrl+C.';return}
+ placed(p,'הודבק. גרור או הזז בחיצים למקום.')});
+$('imgbtn').onclick=()=>addPicture((x,y)=>api().add_image(st.index,x,y),'התמונה נוספה. גרור או שנה גודל. Delete מוחק.');
+$('bgbtn').onclick=()=>{const s=sel,r=$('bgbtn').getBoundingClientRect();if(!s)return;
+ const item=(text,all)=>menuButton(text,()=>{closeMenu();run(async()=>{
+  const p=await api().remove_background(st.index,[s.x0,s.y0,s.x1,s.y1],all);if(p)placed(p,'הרקע הוסר. Ctrl+Z מחזיר.')})});
+ $('menu').replaceChildren(item('רקע מסביב (לוגו, תמונה)',false),item('כל הלבן (כתב, חתימה)',true));placeMenu(r.left,r.bottom+4)};
+// ---------- signatures ----------
+const sign=name=>addPicture((x,y)=>api().sign(st.index,name,x,y),'החתימה נוספה. גרור או שנה גודל. Delete מוחק.');
+const newSign=fromClip=>run(async()=>{if(!st)return;const r=await api().sign_new(fromClip);if(!r)return;
+ if(r.error){$('msg').textContent=r.error;return}
+ $('sprev').src=r.img;$('sname').value='';$('sdlg').returnValue='';$('sdlg').showModal()});
+$('sdlg').onkeydown=e=>e.stopPropagation();   // typing a name never acts on the page
+$('sdlg').onclose=async()=>{if($('sdlg').returnValue!=='ok')return;
+ const r=await api().sign_save($('sname').value);r.error?$('msg').textContent=r.error:sign(r.name)};
+async function signMenu(list){
+ list=list||await api().signatures();
+ const rows=list.items.map(s=>{const row=document.createElement('div'),img=new Image();row.className='sig';img.src=s.img;img.alt='';
+  const use=menuButton('',()=>{closeMenu();sign(s.name)});use.append(img,s.name);
+  const x=menuButton('✕',async()=>{closeMenu();await api().sign_delete(s.name)});x.title='מחק חתימה';
+  row.append(use,x);return row});
+ $('menu').replaceChildren(...rows,menuButton('הוסף מקובץ…',()=>{closeMenu();newSign(false)}),
+  menuButton('הוסף מהלוח',()=>{closeMenu();newSign(true)}));
+ const r=$('signpick').getBoundingClientRect();placeMenu(r.left,r.bottom+4)}
+$('signpick').onclick=()=>{if(st&&!busy)signMenu()};
+$('signbtn').onclick=async()=>{if(!st||busy)return;const list=await api().signatures();list.last?sign(list.last):signMenu(list)};
+// typing a page number: Enter goes there, leaving the box or Esc puts the current number back
+$('pg').onfocus=()=>$('pg').select();
+$('pg').onblur=()=>{if(st)$('pg').value=st.index+1};
+$('pg').onkeydown=e=>{if(e.key==='Escape')return $('pg').blur();if(e.key!=='Enter')return;e.preventDefault();
+ const n=parseInt($('pg').value,10);$('pg').blur();
+ if(n)run(async()=>show(await api().page(Math.max(1,Math.min(st.count,n))-1)))};
+window.onkeydown=e=>{if(!st||$('dlg').open||e.target===$('pg'))return;if(!busy&&(e.key==='Escape'||(e.key==='Enter'&&sel&&$('mode').value==='move'))){e.preventDefault();return finish()}if(e.key==='Delete')del();
+ if(e.ctrlKey&&e.code==='KeyC'&&!drag){e.preventDefault();copySel()}if(e.ctrlKey&&e.code==='KeyV'&&!drag&&!start){e.preventDefault();pasteSel()}
+ const arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(arrow&&sel&&$('mode').value==='move'){e.preventDefault();const k=e.ctrlKey?.25:e.shiftKey?10:1;moveSel(sel,arrow[0]*k,arrow[1]*k,false)}
+ if(arrow&&['add','replace'].includes($('mode').value)&&document.activeElement!==$('mode')){e.preventDefault();const k=e.ctrlKey?.25:e.shiftKey?10:1;run(async()=>show(await api().nudge(st.index,arrow[0]*k,arrow[1]*k)))}if(e.ctrlKey&&e.code==='KeyZ'){e.preventDefault();e.shiftKey?redo():undo()}if(e.ctrlKey&&e.code==='KeyY'){e.preventDefault();redo()}};
+window.onresize=clearSel;
+// Ctrl+O, Ctrl+N and Ctrl+S, also before a file is open
+window.addEventListener('keydown',e=>{if(!e.ctrlKey||$('dlg').open)return;
+ const b={KeyO:'open',KeyN:'new',KeyS:'save'}[e.code];if(b){e.preventDefault();$(b).click()}});
+// Ctrl+W closes the tab, Ctrl+Tab goes to the next one (Shift: previous)
+window.addEventListener('keydown',e=>{if(!st||!e.ctrlKey||$('dlg').open)return;
+ if(e.code==='KeyW'){e.preventDefault();closeTab(st.id)}
+ if(e.key==='Tab'){e.preventDefault();const t=st.tabs,k=t.findIndex(x=>x.id===st.id);switchTab(t[(k+(e.shiftKey?t.length-1:1))%t.length].id)}});
+// the wheel moves to the next page at the bottom edge, and to the previous one at the top
+// A mouse notch turns a page at once; the small steps of a touchpad are added up to about one notch.
+const PAGE_TURN=50;let wheeled=0;
+$('view').addEventListener('wheel',e=>{
+ if(!e.deltaY||e.ctrlKey||!st||busy||drag||start||$('dlg').open)return;
+ const v=$('view'),down=e.deltaY>0,i=st.index+(down?1:-1);
+ const atEdge=down?v.scrollTop+v.clientHeight>=v.scrollHeight-2:v.scrollTop<=0;
+ if(!atEdge||i<0||i>=st.count){wheeled=0;return}
+ e.preventDefault();
+ if(wheeled*e.deltaY<0)wheeled=0;   // turned back
+ wheeled+=e.deltaMode?e.deltaY*PAGE_TURN:e.deltaY;
+ if(Math.abs(wheeled)<PAGE_TURN)return;
+ wheeled=0;
+ run(async()=>{show(await api().page(i));await $('img').decode().catch(()=>{});v.scrollTop=down?0:v.scrollHeight});
+},{passive:false});
+// ---------- the bar of the whole document ----------
+// Every page gets an equal part of the track. Inside its part the page scrolls; past the end comes the next one.
+let grab=null,held=0,goal=null,following=false;   // held: where the dragged thumb is, from 0 to 1
+const scrollRange=()=>$('view').scrollHeight-$('view').clientHeight;
+function thumbSize(){const v=$('view'),h=$('doc').clientHeight;
+ return Math.min(h,Math.max(30,h*Math.min(1,v.clientHeight/v.scrollHeight)/st.count))}
+function docPos(){const range=scrollRange();   // the shown position, from 0 to 1
+ // a page that fits whole has nothing to scroll: the first is at the top of the track, the last at the bottom
+ const part=range>1?$('view').scrollTop/range:st.index/Math.max(1,st.count-1);
+ return Math.min(1,(st.index+part)/st.count)}
+function paintDoc(){$('doc').hidden=!st;if(!st)return;
+ const size=thumbSize(),at=grab===null?docPos():held,s=$('docthumb').style;
+ s.height=size+'px';s.top=at*($('doc').clientHeight-size)+'px';
+ $('docnum').textContent=`${Math.min(st.count,Math.floor(at*st.count)+1)} / ${st.count}`}
+// only the newest position is shown: pages passed on the way are not drawn
+async function follow(){if(following)return;following=true;
+ while(goal!==null&&st){
+  if(busy){await new Promise(r=>setTimeout(r,30));continue}
+  const at=goal*st.count,i=Math.min(st.count-1,Math.floor(at));goal=null;
+  if(i!==st.index)await run(async()=>{show(await api().page(i));await $('img').decode().catch(()=>{})});
+  $('view').scrollTop=(at-i)*scrollRange()}
+ following=false;paintDoc()}
+function dragTo(y){const size=thumbSize(),travel=$('doc').clientHeight-size;
+ held=travel>0?Math.max(0,Math.min(1,(y-$('doc').getBoundingClientRect().top-grab)/travel)):0;
+ goal=held;paintDoc();follow()}
+$('doc').onpointerdown=e=>{if(!st||e.button!==0||drag||start)return;e.preventDefault();
+ const thumb=$('docthumb').getBoundingClientRect(),onThumb=e.clientY>=thumb.top&&e.clientY<=thumb.bottom;
+ grab=onThumb?e.clientY-thumb.top:thumb.height/2;held=docPos();   // a click on the track brings the thumb there
+ $('doc').classList.add('drag');$('doc').setPointerCapture(e.pointerId);
+ if(onThumb)paintDoc();else dragTo(e.clientY)};
+$('doc').onpointermove=e=>{if(grab!==null&&st)dragTo(e.clientY)};
+$('doc').onlostpointercapture=()=>{grab=null;$('doc').classList.remove('drag');if(!following)paintDoc()};
+$('view').addEventListener('scroll',paintDoc);
+// zoom, a new page picture, the window or the side panel changing size
+const docWatch=new ResizeObserver(()=>paintDoc());docWatch.observe($('view'));docWatch.observe($('wrap'));
+// ---------- browsing: drag the page to scroll it ----------
+let pan=null;
+$('view').addEventListener('pointerdown',e=>{const v=$('view');
+ if(!st||e.button!==0||e.pointerType!=='mouse'||$('mode').value!=='view')return;
+ if(e.target===v&&(e.offsetX>=v.clientWidth||e.offsetY>=v.clientHeight))return;   // the scrollbars
+ e.preventDefault();$('pg').blur();
+ pan={x:e.clientX,y:e.clientY,left:v.scrollLeft,top:v.scrollTop};v.setPointerCapture(e.pointerId)});
+$('view').addEventListener('pointermove',e=>{if(!pan)return;const v=$('view'),dx=e.clientX-pan.x,dy=e.clientY-pan.y;
+ if(Math.abs(dx)+Math.abs(dy)>3)v.classList.add('panning');
+ v.scrollLeft=pan.left-dx;v.scrollTop=pan.top-dy});
+const endPan=()=>{pan=null;$('view').classList.remove('panning')};
+$('view').addEventListener('lostpointercapture',endPan);$('view').addEventListener('pointercancel',endPan);
+// ---------- zoom ----------
+let zoom=1,sharpen=0;
+function setZoom(z,cx,cy){
+ if(drag||start||inGrid())return;
+ const v=$('view'),w=$('wrap'),box=v.getBoundingClientRect();
+ if(cx===undefined){cx=box.left+box.width/2;cy=box.top+box.height/2}
+ const old=w.getBoundingClientRect(),fx=(cx-old.left)/old.width,fy=(cy-old.top)/old.height;
+ zoom=Math.round(Math.max(.25,Math.min(4,z))*100)/100;
+ w.style.width=zoom===1?'':Math.min(v.clientWidth*.92,850)*zoom+'px';
+ $('zval').textContent=Math.round(zoom*100)+'%';
+ if(!st)return;
+ const now=w.getBoundingClientRect();   // keep the point under the mouse where it was
+ v.scrollLeft+=now.left+fx*now.width-cx; v.scrollTop+=now.top+fy*now.height-cy;
+ if(sel)draw(sel.x0,sel.y0,sel.x1,sel.y1);
+ clearTimeout(sharpen);sharpen=setTimeout(redraw,250);
+}
+function redraw(){
+ if(busy){sharpen=setTimeout(redraw,250);return}
+ run(async()=>{const src=await api().set_zoom(st.index,zoom),next=new Image();next.src=src;
+  await next.decode().catch(()=>{});st.img=$('img').src=src});
+}
+$('zin').onclick=()=>setZoom(zoom*1.2);$('zout').onclick=()=>setZoom(zoom/1.2);$('zval').onclick=openZoomMenu;
+// fit to the visible area: the page width, or the whole page
+function fitZoom(wholePage){const v=$('view'),base=Math.min(v.clientWidth*.92,850);
+ let width=v.clientWidth-24;if(wholePage)width=Math.min(width,(v.clientHeight-28)*st.w/st.h);
+ setZoom(Math.floor(width/base*100)/100);v.scrollLeft=0;if(wholePage)v.scrollTop=0}
+function openZoomMenu(){if(inGrid())return;const m=$('menu'),r=$('zval').getBoundingClientRect();
+ const items=[['התאם לרוחב',()=>fitZoom(false),!st],['התאם לעמוד שלם',()=>fitZoom(true),!st],
+  ...[50,75,100,125,150,200].map(n=>[(Math.round(zoom*100)===n?'✓ ':'')+n+'%',()=>setZoom(n/100),false])];
+ m.replaceChildren(...items.map(([text,f,off])=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=off;
+  b.onclick=()=>{closeMenu();f()};return b}));
+ m.style.display='flex';m.style.left=Math.max(0,Math.min(r.left,innerWidth-m.offsetWidth-4))+'px';m.style.top=r.bottom+4+'px'}
+window.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();
+ if(!$('dlg').open)setZoom(e.deltaY<0?zoom*1.15:zoom/1.15,e.clientX,e.clientY)},{passive:false});
+window.addEventListener('keydown',e=>{if(!e.ctrlKey||$('dlg').open)return;
+ const z={Equal:zoom*1.2,NumpadAdd:zoom*1.2,Minus:zoom/1.2,NumpadSubtract:zoom/1.2,Digit0:1,Numpad0:1}[e.code];
+ if(z){e.preventDefault();setZoom(z)}});
+</script></body></html>

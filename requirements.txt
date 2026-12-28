@@ -1,0 +1,4 @@
+pymupdf
+pywebview>=6
+pyinstaller
+pillow
