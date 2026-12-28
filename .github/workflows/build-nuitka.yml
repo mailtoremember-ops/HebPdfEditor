@@ -1,0 +1,35 @@
+name: Build with Nuitka
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: python -m pip install -r requirements.txt nuitka
+
+      - name: Build
+        run: >
+          python -m nuitka
+          --mode=standalone
+          --assume-yes-for-downloads
+          --windows-console-mode=disable
+          --include-data-files=ui.html=ui.html
+          --output-dir=out
+          --output-filename=HebPdfEditor.exe
+          app.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HebPdfEditor-nuitka
+          path: out/app.dist/
+          if-no-files-found: error
